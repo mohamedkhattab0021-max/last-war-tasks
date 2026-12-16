@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مهام لاست وار</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="متابعة وتذكير مهامك اليومية في Last War">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مهام لاست وار">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icon-192.png" alt="" class="logo" width="40" height="40">
+    <div class="brand-text">
+      <h1>مهام لاست وار</h1>
+      <p id="todayLine" class="muted small"></p>
+    </div>
+  </div>
+  <button id="btnSettings" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">⚙️</button>
+</header>
+
+<main>
+  <section class="card progress-card">
+    <div class="progress-head">
+      <span>خلصت <b id="doneCount">0</b> من <b id="totalCount">0</b></span>
+      <span id="resetCountdown" class="chip chip-neutral">الريست بعد --</span>
+    </div>
+    <div class="bar"><div id="barFill" class="bar-fill"></div></div>
+  </section>
+
+  <section id="list" class="list" aria-live="polite"></section>
+
+  <button id="btnAdd" class="btn btn-primary btn-block" type="button">+ مهمة جديدة</button>
+
+  <p class="foot muted small">
+    أداة تذكير ومتابعة بس. مفيش أي ربط أو تحكم في اللعبة.<br>
+    الإشعارات بتوصل والمتصفح مفتوح، حتى لو في الخلفية.
+  </p>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <form id="taskForm" class="sheet-body" autocomplete="off">
+    <h2 id="sheetTitle">مهمة جديدة</h2>
+    <label class="field">اسم المهمة
+      <input id="fName" type="text" required maxlength="60" placeholder="مثال: مساعدة التحالف">
+    </label>
+    <div class="row">
+      <label class="field">الوقت
+        <input id="fTime" type="time">
+      </label>
+      <label class="field">كل كام ساعة
+        <input id="fRepeat" type="number" min="0" max="24" step="1" value="0" inputmode="numeric">
+      </label>
+    </div>
+    <label class="field">نبّهني قبلها بـ
+      <select id="fLead">
+        <option value="0">في الميعاد بالظبط</option>
+        <option value="5">5 دقايق</option>
+        <option value="10">10 دقايق</option>
+        <option value="15">15 دقيقة</option>
+        <option value="30">30 دقيقة</option>
+        <option value="60">ساعة</option>
+      </select>
+    </label>
+    <p class="muted small hint">سيب الوقت فاضي لو المهمة مش مرتبطة بوقت. «كل كام ساعة» = 0 يعني مرة واحدة في اليوم.</p>
+    <div class="sheet-actions">
+      <button id="btnCancel" class="btn" type="button">إلغاء</button>
+      <button class="btn btn-primary" type="submit">حفظ</button>
+    </div>
+  </form>
+</div>
+
+<div id="settings" class="sheet" hidden>
+  <div class="sheet-body">
+    <h2>الإعدادات</h2>
+    <label class="field">وقت الريست اليومي (اللي بتتصفّر عنده القايمة)
+      <input id="sReset" type="time">
+    </label>
+    <p id="notifState" class="muted small"></p>
+    <button id="btnNotif" class="btn btn-block" type="button">فعّل الإشعارات</button>
+    <button id="btnTestNotif" class="btn btn-block" type="button">إشعار تجريبي</button>
+    <button id="btnInstall" class="btn btn-block" type="button" hidden>ثبّت التطبيق على الشاشة الرئيسية</button>
+    <button id="btnDefaults" class="btn btn-block" type="button">استعادة القايمة الافتراضية</button>
+    <button id="btnClear" class="btn btn-block btn-danger" type="button">مسح كل المهام</button>
+    <p class="muted small hint">التشيك ليست بيتسجل على الموبايز نفسه (localStorage) وبيتصفّر لوحده كل يوم عند وقت الريست اللي انت محدده.</p>
+    <div class="sheet-actions">
+      <button id="btnCloseSettings" class="btn btn-primary" type="button">تمام</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
