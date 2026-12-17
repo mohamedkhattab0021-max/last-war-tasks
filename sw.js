@@ -1,4 +1,4 @@
-var CACHE = 'lw-tasks-v1';
+var CACHE = 'lw-tasks-v2';
 var ASSETS = ['./', './index.html', './app.css', './app.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', function (e) {

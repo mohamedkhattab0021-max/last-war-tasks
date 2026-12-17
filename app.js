@@ -245,7 +245,7 @@ function refreshNotifState() {
     return;
   }
   if (Notification.permission === 'granted') {
-    p.textContent = 'الإشعارات مفعّلة ✔ (لازم المتصفح يفضل مفتوح، حتى لو في الخلفية).';
+    p.textContent = 'الإشعارات مفعّلة ✔ — تنبيه داخل التطبيق بأفضل مجهود: بيوصل والمتصفح مفتوح، حتى لو في الخلفية. لو قفلت المتصفح أو الموبايل قفل الشاشة ممكن مايجيش، فللحاجات اللي مش ينفع تفوتها استخدم منبه الموبايل كمان.';
     btn.hidden = true;
   } else if (Notification.permission === 'denied') {
     p.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات.';
@@ -262,8 +262,11 @@ async function askNotif() {
   refreshNotifState();
 }
 
-function showNotif(title, body) {
-  var opts = { body: body, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', tag: 'lw-' + Date.now() };
+function showNotif(title, body, tag) {
+  var opts = {
+    body: body, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar',
+    tag: tag || ('lw-' + Date.now()), renotify: true, vibrate: [200, 100, 200]
+  };
   if (navigator.serviceWorker && navigator.serviceWorker.ready) {
     navigator.serviceWorker.ready.then(function (reg) {
       try { reg.showNotification(title, opts); } catch (e) { try { new Notification(title, opts); } catch (e2) {} }
@@ -275,23 +278,41 @@ function showNotif(title, body) {
   }
 }
 
+function occurrenceBefore(task, nowMs) {
+  var next = nextOccurrence(task, nowMs);
+  if (!next) return null;
+  var repeat = Math.max(0, Number(task.repeatHours) || 0);
+  var step = repeat > 0 ? repeat * 3600000 : 86400000;
+  return new Date(next.getTime() - step);
+}
+
+var LATE_WINDOW = 20 * 60000;
+
 function notifyCheck() {
   if (!notifSupported() || Notification.permission !== 'granted') return;
   var nowMs = Date.now();
   var changed = false;
   state.tasks.forEach(function (t) {
     if (t.done) return;
-    var occ = nextOccurrence(t, nowMs);
-    if (!occ) return;
-    var occMs = occ.getTime();
+    var occs = [nextOccurrence(t, nowMs), occurrenceBefore(t, nowMs)];
     var leadMs = (Number(t.lead) || 0) * 60000;
-    var key = t.id + '@' + occMs;
-    if (state.settings.notified[key]) return;
-    if (nowMs >= occMs - leadMs && nowMs <= occMs + 60000) {
+    for (var i = 0; i < occs.length; i++) {
+      var occ = occs[i];
+      if (!occ) continue;
+      var occMs = occ.getTime();
+      var key = t.id + '@' + occMs;
+      if (state.settings.notified[key]) continue;
+      if (nowMs < occMs - leadMs) continue;
+      var late = nowMs - occMs;
+      if (late > LATE_WINDOW) continue;
       state.settings.notified[key] = nowMs;
       changed = true;
-      var when = t.lead > 0 ? ('بعد ' + fmtDur(Math.max(0, occMs - nowMs))) : 'دلوقتي';
-      showNotif('⏰ ' + t.name, 'الميعاد ' + when + ' (' + t.time + ')');
+      var when;
+      if (late > 60000) when = 'فات ميعادها من ' + fmtDur(late);
+      else if (late >= 0) when = 'دلوقتي';
+      else when = 'بعد ' + fmtDur(-late);
+      showNotif('⏰ ' + t.name, 'الميعاد ' + when + ' (' + t.time + ')', 'lw-task-' + t.id);
+      break;
     }
   });
   if (changed) {
@@ -376,7 +397,7 @@ function bind() {
   });
   document.getElementById('btnNotif').addEventListener('click', askNotif);
   document.getElementById('btnTestNotif').addEventListener('click', function () {
-    if (notifSupported() && Notification.permission === 'granted') showNotif('⏰ تجربة', 'الإشعارات شغالة تمام.');
+    if (notifSupported() && Notification.permission === 'granted') showNotif('⏰ تجربة', 'الإشعارات شغالة تمام.', 'lw-test');
     else askNotif();
   });
   document.getElementById('btnDefaults').addEventListener('click', function () {
@@ -435,7 +456,10 @@ function bind() {
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { if (ensureDailyReset()) render(); tick(); }
+    if (!document.hidden) { if (ensureDailyReset()) render(); tick(); notifyCheck(); }
+  });
+  ['focus', 'pageshow', 'online'].forEach(function (evt) {
+    window.addEventListener(evt, function () { if (ensureDailyReset()) render(); tick(); notifyCheck(); });
   });
 }
 
